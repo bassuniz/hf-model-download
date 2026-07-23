@@ -1,6 +1,6 @@
 {
   "name": "hf-model-download",
-  "owner": { "name": "islam-bassuni" },
+  "owner": { "name": "bassuniz" },
   "plugins": [
     {
       "name": "hf-model-download",

@@ -2,9 +2,9 @@
 """Generate a resilient aria2 download script for a Hugging Face repo.
 
 Usage:
-    python3 make_dl_script.py --repo ORG/REPO --method A|B|C|D --name qwen35 \
-        [--file model.gguf] [--dest '$HOME/models/Qwen3.6-35B'] \
-        [--micromamba-env cudabuild] [--out dl_qwen35.sh]
+    python3 make_dl_script.py --repo ORG/REPO --method A|B|C|D --name mymodel \
+        [--file model.gguf] [--dest '$HOME/models/my-model'] \
+        [--micromamba-env dl] [--out dl_mymodel.sh]
 
 Methods (see SKILL.md decision tree):
     A  multi-file, non-Xet  : input list, -j3 -x4 -s4

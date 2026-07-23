@@ -51,19 +51,19 @@ bottleneck anyway).
 
 ### Option 1 — `npx skills` (the "npm for skills", cross-agent)
 ```bash
-npx skills add __OWNER__/hf-model-download        # into ~/.claude/skills or project
-npx skills add __OWNER__/hf-model-download -g -y   # global, skip prompts
+npx skills add bassuniz/hf-model-download        # into ~/.claude/skills or project
+npx skills add bassuniz/hf-model-download -g -y   # global, skip prompts
 ```
 
 ### Option 2 — Claude Code plugin marketplace
 ```
-/plugin marketplace add __OWNER__/hf-model-download
+/plugin marketplace add bassuniz/hf-model-download
 /plugin install hf-model-download@hf-model-download
 ```
 
 ### Option 3 — Manual (git clone)
 ```bash
-git clone https://github.com/__OWNER__/hf-model-download
+git clone https://github.com/bassuniz/hf-model-download
 cp -r hf-model-download/skills/hf-model-download ~/.claude/skills/   # personal scope
 # or into <your-repo>/.claude/skills/ for project scope (shared via git)
 ```
@@ -77,11 +77,11 @@ cp -r hf-model-download/skills/hf-model-download ~/.claude/skills/   # personal 
 
 ## Usage
 
-> Download `Qwen/Qwen3.6-35B-A3B-FP8` onto the remote node `user@<ip>`, password `…`.
+> Download `Qwen/Qwen2.5-72B-Instruct` onto the remote node `user@<ip>`, password `…`.
 
-> Pull the Q4_K_M GGUF from `unsloth/Qwen3.6-35B-A3B-MTP-GGUF` to my local `~/models`.
+> Pull the Q4_K_M GGUF from `bartowski/Meta-Llama-3.1-8B-Instruct-GGUF` to my local `~/models`.
 
-> Mirror `nvidia/Qwen3.6-27B-NVFP4` onto the GPU box and verify it when done.
+> Mirror `mistralai/Mixtral-8x7B-Instruct-v0.1` onto the GPU box and verify it when done.
 
 The skill triggers automatically on download/pull/fetch/mirror requests for HF models.
 

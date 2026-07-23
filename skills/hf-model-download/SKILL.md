@@ -94,7 +94,7 @@ Generate the download script (writes a forever-resuming loop; exits 0 only on su
 
 ```bash
 python3 scripts/make_dl_script.py --repo ORG/REPO --method <A|B|C|D> --name <name> \
-  [--file FILE] [--dest '$HOME/models/…'] [--micromamba-env cudabuild] --out dl_<name>.sh
+  [--file FILE] [--dest '$HOME/models/…'] [--micromamba-env dl] --out dl_<name>.sh
 ```
 
 Deploy to the target's `~` (scp if remote), then launch **durably**:
@@ -158,7 +158,7 @@ against the API, and how to re-check the unit later.
 - `--file-allocation=none` always — preallocation masks completion and confuses `du`.
 - `HF_HUB_DISABLE_XET=1` affects HF client libs only, not aria2.
 - Shards finishing out of order under `-j1` is normal (aria2 parks slow shards).
-- For copying a model between nodes on the same LAN, don't re-download — use the
-  rsync-over-ssh recipe in `references/playbook.md` §8 (~110 MB/s on 1 GbE).
-- FP8/AWQ/NVFP4 quants won't *run* on V100 (sm_70) — mention it if the user plans to
-  serve there, but download anyway if asked.
+- For copying a model between machines on the same LAN, don't re-download — use the
+  rsync-over-ssh recipe in `references/playbook.md` §8 (near line rate on the local link).
+- FP8/AWQ/NVFP4 quants won't *run* on older GPUs (e.g. sm_70) — mention it if the user
+  plans to serve on such hardware, but download anyway if asked.

@@ -1,12 +1,11 @@
-# Model Download Methods (V100 nodes) — Replication Guide
+# Model Download Methods — Replication Guide
 
-Resilient methods used to pull large model repos (10–100+ GB) from Hugging Face onto
-the GPU nodes over slow/flaky links (~1–2 MB/s), plus durable node-to-node copies over LAN.
+Resilient methods to pull large model repos (10–100+ GB) from Hugging Face onto a
+local or remote machine over slow/flaky links (~1–2 MB/s), plus durable node-to-node
+copies over LAN.
 
-Developed on RHEL-family GPU nodes (Tesla V100-class, large `/home`, a 1 GbE
-management subnet with faster NICs present but unconfigured), but nothing here is
-site-specific. Substitute your own `user@host`, destination paths, and network
-interface for the placeholders throughout.
+Nothing here is site-specific. Substitute your own `user@host`, destination paths,
+and network interface for the `<...>` placeholders throughout.
 
 ---
 
@@ -66,7 +65,7 @@ print("TOTAL %.2f GB, %d files" % (tot/1e9, len(d.get("siblings",[]))))
 
 ## 3. Method A — multi-file repo (safetensors), durable via systemd
 
-For repos with many shards (e.g. `Qwen/Qwen3.6-35B-A3B-FP8`, `…/DeepSeek-V4-Flash-180B`).
+For repos with many shards (a typical multi-file `<ORG>/<REPO>`).
 Generates an aria2 input file from the HF API (preserves sub-dirs), loops forever resuming.
 
 `~/dl_<name>.sh`:
@@ -139,7 +138,7 @@ tmux new-session -d -s dl-<name> "bash ~/dl_<name>.sh >> ~/dl_<name>.log 2>&1"
 
 ## 5. Method C — single large file from a **Xet-backed** repo ⚠️
 
-Xet repos (e.g. `unsloth/Qwen3.6-35B-A3B-MTP-GGUF`) break the usual approaches:
+Xet repos (a single-GGUF `<ORG>/<REPO>`) break the usual approaches:
 
 - `aria2 -x8` → **errorCode=22**. Multi-connection issues parallel byte-range requests,
   but HF's Xet bridge hands back a presigned URL locked to *one* range → other connections rejected.
@@ -172,10 +171,9 @@ done
 
 ## 5b. Method D — multi-file **Xet-backed** repo (safetensors), durable via systemd ⚠️
 
-For a repo that is **both** multi-shard **and** Xet-backed (e.g. `nvidia/Qwen3.6-27B-NVFP4`,
-3 shards + configs, ~22 GB). Method A's structure (input list, durable loop) but with
-Method C's Xet-safe single-connection flags. In testing, `nvidia/Qwen3.6-27B-NVFP4`
-pulled cleanly this way (~4.5 h @ ~1.3 MB/s, zero `errorCode=22`).
+For a repo that is **both** multi-shard **and** Xet-backed (several safetensors shards
+plus configs). Method A's structure (input list, durable loop) but with Method C's
+Xet-safe single-connection flags — pulls cleanly with zero `errorCode=22`.
 
 `~/dl_<name>.sh`:
 ```bash
@@ -231,7 +229,7 @@ print(all(os.path.exists(d+'/'+s) for s in set(m['weight_map'].values())))"
 - **Multi-file (Method A):** `du` is fine. Track `du -sB1 $DEST` vs total, count
   `find $DEST -name '*.safetensors' | wc -l`, and `.aria2` sidecars (`find $DEST -name '*.aria2'`).
 - **Multi-file single-conn (Method D):** `du` **overcounts** mid-download — the in-flight shard
-  is sparsely allocated near its final size, so `du` can read ~21 GB while real bytes are ~17 GB.
+  is sparsely allocated near its final size, so `du` can read well above the real byte count.
   Trust per-shard `stat -c%s` and the `[OK]` (no `.aria2` sidecar) transition per shard instead;
   a shard is done when its size == the exact HF API size and its `.aria2` file is gone.
 - **Single-file resumed aria2 (Methods B/C):** `du -B1` counts **sparse-allocated blocks** and can
@@ -306,5 +304,5 @@ tmux new-session -d -s xfer "bash ~/xfer.sh >> ~/xfer.log 2>&1"
 - **`du` ≠ progress** on resumed single-file aria2 (sparse blocks). Trust the aria2 log line.
 - **Durability**: `systemd --user` + `loginctl enable-linger` survives logout/VPN/SSH drop **and**
   reboot. tmux survives drops but not reboot. Neither depends on your laptop staying connected.
-- **FP8 / AWQ / NVFP4** quant formats need sm_75+/sm_89+ and **won't run on V100 (sm_70)** — these
-  are download-only on these nodes.
+- **FP8 / AWQ / NVFP4** quant formats need newer GPUs (sm_75+ / sm_89+) and **won't run on
+  older cards** (e.g. sm_70) — on such hardware they're download-only.
