@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+
+# aria2 control files / download artifacts (never commit downloaded models)
+*.aria2
+models/
+*.gguf
+*.safetensors
+
+# scratch
+*.log
+*_input.txt

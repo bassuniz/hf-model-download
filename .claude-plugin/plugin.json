@@ -1,0 +1,7 @@
+{
+  "name": "hf-model-download",
+  "description": "Resilient HF model downloads: Xet-aware aria2 method selection, durable systemd/tmux execution, byte-exact integrity verification.",
+  "version": "1.0.0",
+  "author": { "name": "islam-bassuni" },
+  "license": "MIT"
+}

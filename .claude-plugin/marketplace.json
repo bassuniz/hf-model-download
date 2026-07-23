@@ -1,0 +1,11 @@
+{
+  "name": "hf-model-download",
+  "owner": { "name": "islam-bassuni" },
+  "plugins": [
+    {
+      "name": "hf-model-download",
+      "source": ".",
+      "description": "Resilient Hugging Face model downloads for local or remote GPU machines: Xet-aware aria2 method selection, durable systemd/tmux execution, correct monitoring, and byte-exact integrity verification."
+    }
+  ]
+}
