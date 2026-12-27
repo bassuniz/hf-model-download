@@ -99,7 +99,8 @@ python3 scripts/make_dl_script.py --repo ORG/REPO --method <A|B|C|D> --name <nam
 
 Deploy to the target's `~` (scp if remote), then launch **durably**:
 
-**Preferred — systemd user unit** (survives SSH/VPN drop, logout, AND reboot):
+**Preferred — systemd user unit** (survives SSH/VPN drop and logout. It does not survive a
+reboot, because a `systemd-run` unit is transient: relaunch it and aria2 resumes from `.aria2`):
 ```bash
 loginctl enable-linger $USER   # once per machine
 export XDG_RUNTIME_DIR=/run/user/$(id -u)
@@ -128,11 +129,12 @@ survives disconnects. Do NOT sit polling in a loop unless asked to babysit.
 - **Methods B/C/D**: `du` counts sparse-allocated blocks and reads flat or *above*
   real progress — a false stall. Trust the aria2 log line instead:
   ```bash
-  tail -40 ~/dl_<name>.log | grep -oE '[0-9.]+[GM]iB/[0-9]+[GM]iB\([0-9]+%\) CN:[0-9]+ DL:[0-9.]+[KM]iB' | tail -1
+  tail -40 ~/dl_<name>.log | grep -oE '[0-9.]+([KMG]i)?B/[0-9.]+([KMG]i)?B\([0-9]+%\) CN:[0-9]+ DL:[0-9.]+([KMG]i)?B' | tail -1
   ```
   For per-file truth: `stat -c%s <file>` == exact API size AND its `.aria2` sidecar
-  is gone. Only kill a hung socket (`pkill -f 'aria2c.*<FILE>'`; the loop resumes)
-  if the log line is unchanged **and** `DL:0` on two consecutive checks.
+  is gone. Only kill a hung socket (`pkill -f 'aria2c.*<FILE>'` for B/C,
+  `pkill -f 'aria2c.*<name>_input.txt'` for D, whose command line names only the input list;
+  the loop resumes) if the log line is unchanged **and** `DL:0` on two consecutive checks.
 
 ## Step 7 — Integrity verification (before declaring done)
 
@@ -141,7 +143,7 @@ All of these must hold — sizes and preallocation can otherwise lie:
 ```bash
 grep -c "DONE rc=0" ~/dl_<name>.log        # >=1
 find $DEST -name '*.aria2' | wc -l          # ==0
-du -sB1 $DEST                                # == API total (multi-file, now trustworthy)
+find $DEST -type f -printf '%s\n' | awk '{s+=$1} END {print s}'   # == API total (multi-file)
 ```
 Single GGUF extra checks: `stat -c%s` == exact API size, `head -c4` == `GGUF`,
 `tail -c 1048576 <f> | tr -d '\0' | wc -c` > 0 (tail isn't zero-fill).

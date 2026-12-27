@@ -15,7 +15,7 @@ and network interface for the `<...>` placeholders throughout.
 |------|---------|---------|
 | `aria2` (`aria2c`) ≥1.37 | The reliable downloader (segmented + control-file resume) | via micromamba env |
 | `micromamba` | Isolated env holding `aria2`, `hf`, python | `~/.local/bin/micromamba`, `MAMBA_ROOT_PREFIX=$HOME/micromamba` |
-| `hf` CLI (`huggingface_hub` ≥1.20) | Fallback for **Xet-backed** repos (`hf download`) | `pip install huggingface_hub` |
+| `hf` CLI (`huggingface_hub` ≥1.20) | Last-resort fallback, only with `HF_HUB_DISABLE_XET=1`; doesn't resume across restarts (§5) | `pip install huggingface_hub` |
 | `python3` + `curl` | Query the HF API for file list & exact sizes | system |
 | `systemd --user` + `loginctl enable-linger` | Durable background service (survives logout/SSH drop) | system |
 | `tmux` | Durable background session (alternative to systemd) | system |
@@ -132,7 +132,7 @@ done
 ```bash
 tmux new-session -d -s dl-<name> "bash ~/dl_<name>.sh >> ~/dl_<name>.log 2>&1"
 ```
-(tmux survives SSH/VPN drops but **not** a node reboot; systemd+linger survives both.)
+(tmux and a `systemd-run` unit both survive SSH/VPN drops. Neither survives a node reboot: relaunch, and aria2 resumes.)
 
 ---
 
@@ -236,7 +236,7 @@ print(all(os.path.exists(d+'/'+s) for s in set(m['weight_map'].values())))"
   sit flat (or *above* real progress) while aria2 fills earlier gaps → reads as a false stall.
   Read aria2's own log line instead:
   ```bash
-  tail -40 ~/dl_<name>.log | grep -oE '[0-9.]+GiB/[0-9]+GiB\([0-9]+%\) CN:[0-9]+ DL:[0-9.]+[KM]iB' | tail -1
+  tail -40 ~/dl_<name>.log | grep -oE '[0-9.]+([KMG]i)?B/[0-9.]+([KMG]i)?B\([0-9]+%\) CN:[0-9]+ DL:[0-9.]+([KMG]i)?B' | tail -1
   ```
   Only kick a hung socket (`pkill -f "aria2c.*<FILE>"`; loop resumes from `.aria2`) if that log
   line is unchanged **and** `DL:0` for two consecutive checks.
@@ -249,10 +249,10 @@ A download is only complete when **all** of these hold — sizes/preallocation c
 
 ```bash
 # Multi-file:
-grep -c "DONE rc=0" ~/dl_<name>.log          # ==1
+grep -c "DONE rc=0" ~/dl_<name>.log          # >=1 (the tmux launch appends, so a relaunch adds one)
 find $DEST -name '*.aria2' | wc -l            # ==0  (no control files left)
 find $DEST -name '*.safetensors' | wc -l      # == expected shard count
-du -sB1 $DEST                                  # == TOTAL bytes from the HF API
+find $DEST -type f -printf '%s\n' | awk '{s+=$1} END {print s}'   # == TOTAL bytes from the HF API
 
 # Single GGUF file:
 [ ! -f "$F.aria2" ] && grep -q "DONE rc=0" log # no sidecar + done
@@ -302,7 +302,8 @@ tmux new-session -d -s xfer "bash ~/xfer.sh >> ~/xfer.log 2>&1"
   masks completion and confuses `du`-based monitoring.
 - **Xet repos**: multi-conn aria2 fails, `hf_xet` hangs → single-conn aria2 is the answer.
 - **`du` ≠ progress** on resumed single-file aria2 (sparse blocks). Trust the aria2 log line.
-- **Durability**: `systemd --user` + `loginctl enable-linger` survives logout/VPN/SSH drop **and**
-  reboot. tmux survives drops but not reboot. Neither depends on your laptop staying connected.
+- **Durability**: `systemd --user` + `loginctl enable-linger` survives logout/VPN/SSH drop. tmux
+  survives SSH/VPN drops. Neither survives a reboot: relaunch, and aria2 resumes. Neither depends
+  on your laptop staying connected.
 - **FP8 / AWQ / NVFP4** quant formats need newer GPUs (sm_75+ / sm_89+) and **won't run on
   older cards** (e.g. sm_70) — on such hardware they're download-only.

@@ -6,7 +6,7 @@ download that quietly fails with `curl`/`wget`/`hf download`.
 
 It encodes a battle-tested method: segmented `aria2` with `.aria2` control-file
 resume, automatic **Xet-backend detection**, durable background execution that
-survives SSH/VPN drops (and reboots), correct progress monitoring, and byte-exact
+survives SSH/VPN drops, correct progress monitoring, and byte-exact
 integrity verification. Works with **Claude Code, Codex, Cursor, Gemini CLI, Copilot**
 and other agents that support the [Agent Skills spec](https://agentskills.io).
 
